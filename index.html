@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Mi Radio 5</title>
+<style>
+*{box-sizing:border-box;font-family:Arial;font-size:12px}
+body{margin:0;background:#c0c0c0;overflow:hidden}
+.top{height:42px;background:#111;color:#fff;display:flex;align-items:center;gap:16px;padding:0 10px}
+.top b{font-size:22px;color:#facc15}.red{color:#ef4444;font-weight:bold}
+.grid{display:grid;grid-template-columns:220px 1fr 1.2fr 200px;gap:4px;padding:4px;height:calc(100vh - 150px)}
+.col{background:#e5e5e5;border:1px solid #777;display:flex;flex-direction:column;min-width:0}
+.head{background:#000;color:#facc15;padding:6px;font-weight:bold;display:flex;justify-content:space-between}
+.head .big{font-size:20px;color:#fff}
+.list{flex:1;overflow:auto;background:#fff}
+.row{padding:5px 6px;border-bottom:1px solid #ddd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.row small{color:#555;float:right}
+.playing{background:#dc2626;color:#fff;font-weight:bold}
+.next{background:#16a34a;color:#fff;font-weight:bold}
+.block{background:#dbeafe;font-weight:bold}.puesto{color:#0369a1}
+.search,.controls{display:flex;gap:4px;padding:4px;background:#ddd;flex-wrap:wrap}
+.search input{flex:1;padding:6px}button{padding:6px 10px;cursor:pointer;font-weight:bold}
+.bottom{height:104px;margin:0 4px 4px;background:#e5e5e5;border:1px solid #777;display:grid;grid-template-columns:220px 1fr;gap:4px}
+.live{background:#000;color:#fff;padding:6px}.live .big{font-size:24px;color:#facc15;font-weight:bold}
+.carts{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:4px;padding:4px}
+.cart{background:#f8fafc;border:1px solid #999;text-align:left;overflow:hidden}
+.empty{color:#888;background:#eee}
+.panel{position:fixed;right:8px;bottom:112px;background:#111;color:#fff;padding:10px;border:2px solid #facc15;border-radius:8px;z-index:99;width:290px}
+.panel b{color:#facc15}
+</style>
+</head>
+<body>
+<div class="top"><b id="clock">00:00:00</b><span>Broadcast</span><span>Database</span>
+<span>Production</span><span>Schedule</span><span>Tools</span><span class="red">● RDS Live</span>
+<label><input type="checkbox" id="auto" checked> AUTO</label></div>
+
+<div class="grid">
+<div class="col"><div class="head"><span>Total<br>Autom.</span><span class="big">00:00:00</span></div>
+<div class="list">
+<div class="row block">Block #1 <small>[00:03:00]</small></div>
+<div class="row">IDENTIFICACIÓN <small>[00:00:10]</small></div>
+<div class="row">TANDA COMERCIAL <small>[00:02:30]</small></div>
+<div class="row block">Block #2 <small>[00:03:00]</small></div>
+<div class="row">AVANCE INFORMATIVO <small>[00:00:30]</small></div>
+<div class="row">EL TIEMPO <small>[00:00:15]</small></div></div>
+<div class="controls"><label>Id. :00 <input type="file" id="idFile" accept="audio/*"></label>
+<label>Tanda :30 <input type="file" id="tandaFile" accept="audio/*"></label></div></div>
+
+<div class="col"><div class="head"><span>Total</span><span class="big">00:00:00</span></div>
+<div class="search"><input id="q" placeholder="Buscar tema o artista..."><button onclick="render()">Buscar</button></div>
+<div class="list" id="library"></div>
+<div class="controls"><input type="file" id="files" multiple accept="audio/*"></div></div>
+
+<div class="col"><div class="head"><span>Total<br>Restante</span><span class="big" id="airTimer">-00:00</span></div>
+<div class="list" id="playlist"></div>
+<div class="controls"><button onclick="playNext()">▶ PLAY / NEXT</button>
+<button onclick="stopAll()">⏹ STOP</button><button onclick="shuffleList()">🔀 MEZCLAR</button>
+<label>Fade <input type="range" id="fade" min="0" max="8" value="3"></label></div></div>
+
+<div class="col"><div class="head"><span>Total</span><span class="big">00:00:00</span></div>
+<div class="list" id="puestos"></div></div>
+</div>
+
+<div class="bottom">
+<div class="live">Live Assist 2 Radio 5<br><span class="big" id="assistTimer">00:00</span><br>
+<span id="nowPlaying">Sin tema al aire</span></div>
+<div class="carts" id="carts"></div></div>
+
+<div class="panel">
+<b>🎙️ GRABADOR</b><br>
+<button id="recBtn" onclick="toggleRec()">● GRABAR</button> <span id="recTime">00:00</span>
+<div id="recResult" style="margin:6px 0"></div><hr>
+<b>🌦️ TIEMPO HABLADO - Jesús María</b><br>
+<select id="voiceSel" style="width:100%;margin:5px 0"></select>
+<button onclick="speakWeather()">▶ DECIR EL TIEMPO AHORA</button><br>
+<label><input type="checkbox" id="weatherAuto"> Automático cada hora</label>
+</div>
+
+<script>
+let tracks=[],index=0,current=0,fading=false,lastEvent='';
+let cartsData=Array(18).fill(null),events={id:null,tanda:null};
+const decks=[new Audio(),new Audio()];
+const puestoNames=['PUESTO1','PUESTO2','PUESTO3','PUESTO4','movil','movil2','movil REMATE','FLASH','FLASH2','DEPORTES','EL TIEMPO'];
+const $=id=>document.getElementById(id);
+function fmt(s){if(!isFinite(s))return'00:00';s=Math.max(0,Math.floor(s));
+return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+
+setInterval(()=>{const n=new Date();$('clock').textContent=n.toLocaleTimeString();
+const key=n.getHours()+':'+n.getMinutes();
+if(n.getSeconds()===0&&lastEvent!==key){
+ if(n.getMinutes()===0){last
