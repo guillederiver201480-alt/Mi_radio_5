@@ -149,4 +149,22 @@ document.querySelectorAll('.title')[1].textContent='Listas Locales';
 document.querySelectorAll('.title')[2].textContent='Listas Generales';
 document.querySelectorAll('.title')[3].textContent='Lista Stack Radio';
 </script>
+  <script>
+['Cartelera','Listas Locales','Listas Generales','Lista Stack Radio'].forEach(function(t,i){
+var e=[...document.querySelectorAll('div')].find(x=>!x.children.length&&x.textContent.trim()===t);
+if(!e)return;
+var c=e.parentElement;
+c.style.position='relative';c.style.paddingRight='38px';c.style.boxSizing='border-box';
+var r=document.createElement('div');
+r.style.cssText='position:absolute;right:3px;top:92px;z-index:9999;display:flex;flex-direction:column;gap:3px';
+var b='width:30px;height:34px;padding:0;background:linear-gradient(#fff,#dbeafe);border:1px solid #64748b;border-radius:3px';
+var tr=i===1?'trashLocales()':i===2?'trashGenerales()':'stopAll()';
+r.innerHTML='<button style="'+b+'" onclick="playNext()">▶</button>'+
+'<button style="'+b+';background:#facc15" onclick="stopAll()">■</button>'+
+'<button style="'+b+'">⇄</button><button style="'+b+'">▯</button>'+
+'<button style="'+b+';background:#facc15">♪</button>'+
+'<button style="'+b+';font-size:16px" onclick="'+tr+'">🗑</button>';
+c.appendChild(r);
+});
+</script>
 </script></body></html>
