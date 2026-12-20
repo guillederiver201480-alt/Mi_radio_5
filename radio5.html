@@ -50,4 +50,77 @@
 <input type="file" id="oneInp" accept="audio/*" style="display:none">
 
 <script>
-var
+var $=function(id){return document.getElementById(id)},esc=function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')};
+var fmt=function(s){if(!isFinite(s))return'00:00';s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+var lib=[],queue=[],qIndex=0,selLib=-1,selQ=-1,tab='Todos',bank=1,current=0,lastBlock='';
+var cats=['Todos','Music','Comerciales','Locuciones'];
+var decks=[new Audio(),new Audio()],cartAudio=new Audio(),blockAudio=new Audio();
+var blocks=[{n:'IDENTIFICACIÓN',t:'12:00',f:null},{n:'TANDA COMERCIAL',t:'12:30',f:null},{n:'AVANCE INFORMATIVO',t:'13:00',f:null},{n:'EL TIEMPO',t:'13:30',f:null}];
+var stackNames=['PUESTO1','PUESTO2','PUESTO3','PUESTO4','PUESTO5','movil','MOVIL','FLASH','DEPORTES','EL TIEMPO'];
+var stack=new Array(10).fill(null),carts={};for(var b=1;b<=9;b++)carts[b]=new Array(12).fill(null);
+var db;function openDB(cb){var r=indexedDB.open('radio5',1);r.onupgradeneeded=function(){r.result.createObjectStore('files',{keyPath:'id'})};
+r.onsuccess=function(){db=r.result;cb()};r.onerror=function(){cb()}}
+function saveFile(id,cat,name,path,file){if(!db)return;db.transaction('files','readwrite').objectStore('files').put({id:id,cat:cat,name:name,path:path,file:file})}
+function delFile(id){if(db)db.transaction('files','readwrite').objectStore('files').delete(id)}
+function loadSaved(){if(!db)return renderAll();var req=db.transaction('files').objectStore('files').getAll();
+req.onsuccess=function(){req.result.forEach(function(x){var item={id:x.id,cat:x.cat,name:x.name,path:x.path||x.name,file:x.file,url:URL.createObjectURL(x.file)};
+if(x.cat.indexOf('cart-')===0){var p=x.cat.split('-');carts[+p[1]][+p[2]]=item}
+else if(x.cat.indexOf('stack-')===0)stack[+x.cat.split('-')[1]]=item;
+else if(x.cat.indexOf('block-')===0)blocks[+x.cat.split('-')[1]].f=item;
+else lib.push(item)});renderAll()}}
+setInterval(function(){var n=new Date();$('clock').textContent=n.toLocaleTimeString();
+$('fecha').textContent=n.toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'});
+var hm=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');
+blocks.forEach(function(bl,i){if(bl.t===hm&&n.getSeconds()===0&&lastBlock!==hm+i){lastBlock=hm+i;playBlock(i)}})},500);
+function renderTabs(){$('tabs').innerHTML=cats.map(function(c){return '<button class="tab '+(tab===c?'on':'')+'" onclick="tab=\''+c+'\';selLib=-1;renderTabs();renderLib()">'+c+' ▾</button>'}).join('')}
+function loadFolder(){if(tab==='Todos')return alert('Primero elegí Music, Comerciales o Locuciones');alert('Elegí la carpeta de '+tab);$('folderInp').click()}
+$('folderInp').onchange=function(e){var files=[].slice.call(e.target.files).filter(function(f){return f.type.indexOf('audio')===0||/\.(mp3|wav|ogg|m4a)$/i.test(f.name)});
+files.forEach(function(f){var path=f.webkitRelativePath||f.name,id=tab+'-'+path;
+if(!lib.some(function(x){return x.id===id})){lib.push({id:id,cat:tab,name:f.name.replace(/\.[^.]+$/,''),path:path,file:f,url:URL.createObjectURL(f)});saveFile(id,tab,f.name.replace(/\.[^.]+$/,''),path,f)}});
+e.target.value='';renderLib();alert('Entraron '+files.length+' audios en '+tab)};
+$('q').oninput=renderLib;
+function visibleLib(){var q=$('q').value.toLowerCase();return lib.filter(function(x){return (tab==='Todos'||x.cat===tab)&&x.path.toLowerCase().indexOf(q)>=0})}
+function renderLib(){var v=visibleLib();$('libCount').textContent=v.length;
+$('library').innerHTML=v.length?v.map(function(x){var i=lib.indexOf(x);
+return '<div class="row '+(i===selLib?'sel':'')+'" onclick="selLib='+i+';renderLib()" ondblclick="addQ('+i+')">'+esc(x.path.replace(/\.[^.]+$/,'').toUpperCase())+'<small>'+x.cat+'</small></div>'}).join('')
+:'<div class="aviso">Vacío. Elegí Music, Comerciales o Locuciones y tocá Cargar carpeta.</div>'}
+function addQ(i){queue.push(lib[i]);renderQ()}
+function trashLocales(){if(confirm('¿Borrar toda la lista de Locales de '+tab+'?')){visibleLib().forEach(function(x){delFile(x.id)});lib=lib.filter(function(x){return tab!=='Todos'&&x.cat!==tab});selLib=-1;renderLib()}}
+function trashGenerales(){if(confirm('¿Borrar toda la lista de Generales?')){queue=[];qIndex=0;selQ=-1;renderQ()}}
+document.addEventListener('keydown',function(e){if(e.key!=='Delete')return;
+if(selLib>=0&&document.activeElement!==$('q')){delFile(lib[selLib].id);lib.splice(selLib,1);selLib=-1;renderLib()}
+else if(selQ>=0){queue.splice(selQ,1);selQ=-1;renderQ()}});
+function renderQ(){$('queue').innerHTML=queue.length?queue.map(function(x,i){
+var c=i===qIndex-1?'playing':i===qIndex?'next':i===selQ?'sel':'';
+return '<div class="row '+c+'" onclick="selQ='+i+';selLib=-1;renderQ()" ondblclick="qIndex='+i+';playNext()">'+esc(x.name.toUpperCase())+'<small>'+x.cat+'</small></div>'}).join('')
+:'<div class="aviso">Generales vacío. Doble clic en Locales para agregar.</div>'}
+function shuffleQ(){queue.sort(function(){return Math.random()-.5});qIndex=0;renderQ()}
+function playNext(){if(!queue.length)return alert('Generales está vacío');if(qIndex>=queue.length)qIndex=0;
+var nd=decks[current].paused?current:1-current;decks[1-nd].pause();
+var t=queue[qIndex++];decks[nd].src=t.url;decks[nd].play();current=nd;$('now').textContent=t.name.toUpperCase();renderQ()}
+function stopAll(){decks.forEach(function(d){d.pause();d.currentTime=0});cartAudio.pause();blockAudio.pause();$('now').textContent='Sin tema'}
+decks.forEach(function(d,i){d.ontimeupdate=function(){if(i!==current)return;$('timer').textContent='-'+fmt(d.duration-d.currentTime);$('rtimer').textContent=fmt(d.currentTime);
+if($('auto').checked&&d.duration&&d.duration-d.currentTime<0.4&&!d.dataset.done){d.dataset.done=1;setTimeout(function(){delete d.dataset.done;playNext()},450)}}});
+function renderBlocks(){$('blocks').innerHTML=blocks.map(function(bl,i){
+return '<div class="row block">'+(i+1)+' Block <input type="time" value="'+bl.t+'" onchange="blocks['+i+'].t=this.value" onclick="event.stopPropagation()"></div>'+
+'<div class="row" onclick="loadOne(\'block\','+i+')">'+bl.n+'<small>'+(bl.f?'[cargado]':'[tocar para cargar]')+'</small></div>'}).join('')}
+function playBlock(i){var bl=blocks[i];if(!bl.f)return;stopAll();blockAudio.src=bl.f.url;$('now').textContent=bl.n;blockAudio.play();blockAudio.onended=function(){playNext()}}
+function renderStack(){$('stack').innerHTML=stackNames.map(function(n,i){
+return '<div class="row" onclick="stackClick('+i+')">▣ '+n+'<small>'+(stack[i]?esc(stack[i].name):'[vacío]')+'</small></div>'}).join('')}
+function stackClick(i){if(!stack[i])loadOne('stack',i);else playCart(stack[i])}
+function playCart(x){decks[current].volume=.25;cartAudio.src=x.url;cartAudio.play();cartAudio.onended=function(){decks[current].volume=1}}
+function renderNums(){var h='';for(var i=1;i<=9;i++)h+='<button class="'+(bank===i?'on':'')+'" onclick="bank='+i+';renderNums();renderCarts()">'+i+'</button>';
+h+='<button onclick="stopAll()">Stop</button>';$('nums').innerHTML=h}
+function renderCarts(){$('carts').innerHTML=carts[bank].map(function(x,i){
+return '<button class="cart '+(x?'':'empty')+'" onclick="cartClick('+i+')">▣ '+(x?esc(x.name.toUpperCase()):'VACÍO '+(i+1))+'</button>'}).join('')}
+function cartClick(i){var x=carts[bank][i];if(!x)loadOne('cart',i);else playCart(x)}
+var pending=null;function loadOne(kind,i){pending={kind:kind,i:i,bank:bank};$('oneInp').click()}
+$('oneInp').onchange=function(e){var f=e.target.files[0];if(!f||!pending)return;
+var name=f.name.replace(/\.[^.]+$/,''),item={name:name,file:f,url:URL.createObjectURL(f)},cat;
+if(pending.kind==='cart'){cat='cart-'+pending.bank+'-'+pending.i;carts[pending.bank][pending.i]=item}
+if(pending.kind==='stack'){cat='stack-'+pending.i;stack[pending.i]=item}
+if(pending.kind==='block'){cat='block-'+pending.i;blocks[pending.i].f=item}
+saveFile(cat,cat,name,name,f);e.target.value='';renderAll()};
+function renderAll(){renderTabs();renderLib();renderQ();renderBlocks();renderStack();renderNums();renderCarts()}
+renderAll();openDB(loadSaved);
+</script></body></html>
