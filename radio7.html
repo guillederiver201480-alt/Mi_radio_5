@@ -1,0 +1,318 @@
+<script>
+window.addEventListener('load',function(){
+radialNumsHTML=function(){
+ var h='';
+ for(var i=1;i<=10;i++)h+='<button class="'+(bank===i-1?'act':'')+
+  '" onclick="setBank('+(i-1)+')">'+i+'</button>';
+ return h;
+};
+var ctrl=document.createElement('div');
+ctrl.className='bar';
+ctrl.innerHTML='<button onclick="stopRadial()" style="background:#dc2626;color:#fff">■ STOP</button>'+
+ '<button onclick="playRadial()">▶</button>'+
+ '<button onclick="pauseRadial()">⏸</button>';
+$('radialNums').parentNode.insertBefore(ctrl,$('radialNums'));
+$('radialNums').innerHTML=radialNumsHTML();
+var totSpan=document.querySelector('.radial .display .num');
+radialAudio.onloadedmetadata=function(){
+ totSpan.textContent=fmtH(radialAudio.duration)+':000'};
+});
+</script><!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><title>Guillermo Ordoñez</title>
+<style>
+*{box-sizing:border-box;font-family:Arial;font-size:11px}
+body{margin:0;background:#7fa8c9;overflow:hidden}
+.titlebar{height:24px;background:linear-gradient(#2b6cb0,#123a6d);color:#fff;font-weight:bold;display:flex;align-items:center;padding:0 8px;gap:8px}
+.titlebar .zs{background:#fff;color:#123a6d;border-radius:50%;width:20px;height:20px;text-align:center;line-height:20px}
+.menubar{height:22px;background:#dbe7f3;display:flex;gap:16px;align-items:center;padding:0 34px;font-weight:bold}
+.menu{cursor:pointer}.menu:hover{color:#123a6d;text-decoration:underline}
+.infobar{height:48px;background:linear-gradient(#e8eef5,#b9c9da);display:flex;align-items:center;gap:8px;padding:3px 8px}
+.blackbar{background:#000;color:#fff;display:flex;align-items:center;gap:10px;padding:3px 10px;flex:1}
+.blackbar .clock{font-family:'Courier New',monospace;font-size:27px;font-weight:bold}
+.blackbar .yel{color:#facc15;font-weight:bold;text-align:center;line-height:1.1}
+.blackbar .rds{color:#ef4444;font-weight:bold;font-size:16px}
+.blackbar .cero{border:2px solid #fff;font-size:19px;padding:0 4px;font-weight:bold}
+.round{width:34px;height:34px;border-radius:50%;border:2px solid #888;font-size:14px}
+.btnH{width:38px;height:38px;border-radius:50%;background:#2563eb;color:#fff;border:2px solid #fff;font-size:16px;font-weight:bold;cursor:pointer}
+.btnTH{width:38px;height:38px;border-radius:50%;background:#dc2626;color:#fff;border:2px solid #fff;font-size:14px;font-weight:bold;cursor:pointer}
+.grid{display:grid;grid-template-columns:1.05fr 1.25fr 1.35fr .85fr;gap:3px;padding:3px;height:calc(100vh - 234px)}
+.col{background:#cfdcea;border:1px solid #5b7a99;display:flex;flex-direction:column;min-width:0;border-radius:4px;overflow:hidden}
+.wtitle{background:linear-gradient(#cfe3f5,#9dbfdd);color:#123a6d;font-weight:bold;padding:3px 6px;display:flex;justify-content:space-between}
+.display{background:#000;color:#fff;display:flex;justify-content:space-between;padding:3px 6px;min-height:48px}
+.display .lab{font-weight:bold;line-height:1.5}
+.display .num{font-family:'Courier New',monospace;font-size:20px;font-weight:bold;line-height:1.15}
+.display .yel{color:#facc15}
+.vuv{display:flex;gap:2px}.vuv div{width:11px;background:#333;position:relative;overflow:hidden}
+.vuv i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,#22c55e 60%,#eab308 80%,#ef4444);display:block}
+.body{flex:1;display:flex;min-height:0}
+.list{flex:1;overflow:auto;background:#fff}
+.side{width:52px;background:linear-gradient(#e2e8f0,#b6c3d4);display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 3px}
+.side button{width:42px;padding:6px 0;font-size:14px}
+.side .yelb{background:#facc15}.side span{font-weight:bold;color:#334155;cursor:pointer}
+.row{padding:4px 6px;border-bottom:1px solid #ddd;cursor:pointer;line-height:1.25}
+.row:nth-child(even){background:#fefce8}
+.row small{float:right;font-weight:bold}
+.sel{background:#f59e0b!important;font-weight:bold}
+.playing{background:#dc2626!important;color:#fff;font-weight:bold}
+.next{background:#16a34a!important;color:#fff;font-weight:bold}
+.block{background:#000!important;color:#fff;font-weight:bold}
+.puesto{font-weight:bold;color:#123a6d;background:#fff!important}
+.bar{display:flex;gap:4px;padding:4px;background:#c8d6e6;flex-wrap:wrap;align-items:center}
+.bar input[type=text],.bar select{flex:1;padding:5px;min-width:60px}
+button{padding:5px 8px;cursor:pointer;font-weight:bold}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:3px;background:#c8d6e6}
+.nums button{padding:5px 0}.nums button.act{background:#facc15}
+.bottom{height:132px;margin:0 3px 3px;background:#cfdcea;border:1px solid #5b7a99;border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+.radial{flex:1;display:grid;grid-template-columns:190px 1fr;gap:3px;padding:3px;min-height:0}
+.carts{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:3px}
+.cart{border:1px solid #7a97b5;background:#fff;border-radius:5px;text-align:left;padding:6px;overflow:hidden}
+.empty{color:#999}
+.panel{position:fixed;right:8px;top:100px;background:#111;color:#fff;padding:12px;border:2px solid #facc15;border-radius:8px;z-index:99;width:300px;display:none}
+.panel b{color:#facc15}.panel input,.panel select{width:100%;padding:7px;margin:5px 0}
+.aviso{padding:12px;color:#666;text-align:center}
+.progress{height:10px;background:#111;position:relative}
+.progress i{position:absolute;left:0;top:0;bottom:0;background:#0f766e;display:block}
+</style></head><body>
+
+<div class="titlebar"><span class="zs">GO</span><span id="softName">Guillermo Ordoñez</span><span>- Automatización Profesional de Radio</span></div>
+<div class="menubar">
+<span class="menu" data-es="Emisión" data-en="Broadcast">Broadcast</span>
+<span class="menu" data-es="Listados" data-en="Listings">Listados</span>
+<span class="menu" data-es="Privados" data-en="Private">Privados</span>
+<span class="menu" data-es="Programación" data-en="Schedule">Schedule</span>
+<span class="menu" data-es="Herramientas" data-en="Tools" onclick="togglePanel()">Tools</span>
+<span class="menu" data-es="Lista" data-en="Playlist">Playlist</span>
+</div>
+
+<div class="infobar">
+<div class="blackbar"><span class="clock" id="clock">00:00:00</span>
+<span>T <b id="temp">--°</b>&nbsp; H <b id="hum">--%</b></span>
+<span class="yel" id="fecha">--<br>--/--/--</span>
+<span class="cero">00</span><span class="rds">RDS: Ls</span>
+<label><input type="checkbox" id="auto" checked> 44min</label>
+<button class="btnH" onclick="speakTime()" title="Decir la hora">H</button>
+<button class="btnTH" onclick="speakTempHum()" title="Temperatura y humedad">TH</button>
+<button id="voiceBtn" onclick="toggleVoice()" style="background:#dbeafe">♀ VOZ</button>
+</div>
+<button class="round" style="background:#dbeafe" onclick="playNext()" title="Play">▶</button>
+<button class="round" style="background:#fee2e2" onclick="stopAll()" title="Stop">⏹</button>
+<span><b>Listen<br>Now</b></span>
+<select id="listenSel"><option>Adgen 5fm</option><option>Radio 5</option><option>Salida principal</option></select>
+<span><b>User</b><br>Default</span>
+</div>
+
+<div class="grid">
+<div class="col">
+<div class="wtitle"><span>Cartelera</span><span>▾ ✕</span></div>
+<div class="display"><div><span class="lab">Tue</span> <span class="num yel" id="tueClock">00:00:00</span> <span class="yel">Adgen,</span><br>
+<span class="lab">Next</span> <span class="num yel" id="nextCount">00:00:00</span> <span class="yel" id="nextName">Sound</span></div>
+<div class="vuv"><div><i class="vubar"></i></div><div><i class="vubar"></i></div></div></div>
+<div class="body"><div class="list" id="cartelera"></div>
+<div class="side"><button onclick="playBlock()">▶</button><button class="yelb" onclick="stopAll()">■</button>
+<button onclick="alert('Mezclar bloques')">⇄</button><button onclick="addBlock()">＋</button>
+<button class="yelb" onclick="speakWeather()">♫</button><button onclick="alert('Editar bloque')">▤</button>
+<span onclick="copyBlock()">Copy</span><span onclick="cutBlock()">Cut</span><span onclick="listBlocks()">List</span></div></div>
+<div class="bar"><label>Id. :00 <input type="file" id="idFile" accept="audio/*"></label>
+<label>Tanda :30 <input type="file" id="tandaFile" accept="audio/*"></label></div>
+<div class="progress"><i id="cartProg" style="width:0%"></i></div>
+</div>
+
+<div class="col">
+<div class="wtitle"><span>Listas Locales</span><span>▾ ✕</span></div>
+<div class="display"><div><span class="lab">Total</span> <span class="num" id="libTotal">00:00:00:000</span><br>
+<span class="lab">Resto</span> <span class="num" id="cueTimer">00:00:00:000</span> <small>000</small> <span class="num">00:00</span></div>
+<div class="vuv"><div><i class="vubar"></i></div><div><i class="vubar"></i></div></div></div>
+<div class="bar"><input type="text" id="q" placeholder="Music"><button onclick="renderLib()">🔍</button>
+<button onclick="renderLib()" title="Actualizar">🔄</button></div>
+<div class="bar"><select id="catSel" onchange="renderLib()"><option>Todos</option><option>Music</option><option>Comerciales</option><option>Locuciones</option></select></div>
+<div class="bar"><select><option></option><option>Por intérprete</option><option>Por duración</option></select></div>
+<div class="list" id="library"></div>
+<div class="bar"><b style="background:#fff;padding:3px 10px">Event</b>
+<input type="file" id="files" multiple accept="audio/*"><button onclick="addAll()">➕ Todos</button></div>
+<div class="progress"><i id="cueProg" style="width:0%"></i></div>
+<div class="bar"><button onclick="cuePlay()" title="Preescuchar (no sale al aire)">▶ CUE</button>
+<button style="background:#facc15" onclick="cueStop()">■</button>
+<button onclick="cueNext()">◀▶</button><b id="trackNum">001</b>
+<button onclick="sendSelected()">➡ Al aire</button></div>
+</div>
+
+<div class="col">
+<div class="wtitle"><span>Listas Generales</span><span>▾ ✕</span></div>
+<div class="display"><div><span class="lab">Total</span> <span class="num" id="genTotal">00:00:00:000</span><br>
+<span class="lab">Resto</span> <span class="num" id="airTimer">00:00:00:000</span></div>
+<div class="vuv"><div><i class="vubar"></i></div><div><i class="vubar"></i></div></div></div>
+<div class="body"><div class="list" id="playlist"></div>
+<div class="side"><button class="yelb" onclick="playNext()">▶</button><button onclick="stopAll()">■</button>
+<button onclick="pauseDeck()">⏸</button><button onclick="shuffleList()">⇄</button>
+<button onclick="clearList()">🗑</button><button onclick="moveItem(-1)">⬆</button>
+<button onclick="moveItem(1)">⬇</button><span>List</span><button onclick="togglePanel()">🎙</button></div></div>
+<div class="bar"><label>Fade <input type="range" id="fade" min="0" max="8" value="3"></label>
+<span id="nowPlaying">Sin tema al aire</span></div>
+<div class="progress"><i id="airProg" style="width:0%"></i></div>
+</div>
+
+<div class="col">
+<div class="wtitle"><span>Lista Stack Radio ▾</span><span>▾ ✕</span></div>
+<div class="display"><div><span class="lab">Total</span> <span class="num">00:00:01:16</span><br>
+<span class="lab">Resto</span> <span class="num">00:00:00:000</span></div>
+<div class="vuv"><div><i class="vubar"></i></div><div><i class="vubar"></i></div></div></div>
+<div class="bar"><select style="flex:1"><option>Live</option><option>Grabado</option></select></div>
+<div class="nums" id="stackNums"></div>
+<div class="list" id="puestos"></div>
+</div>
+</div>
+
+<div class="bottom">
+<div class="wtitle"><span>Lista Radial : 2 - Radio 5</span><span id="bankName">Banco Live 1</span></div>
+<div class="radial">
+<div>
+<div class="display"><div><span class="lab">Total</span> <span class="num">00:00:01:629</span><br>
+<span class="lab">Resto</span> <span class="num" id="assistTimer">00:00:00:000</span></div>
+<div class="vuv"><div><i class="vubar"></i></div><div><i class="vubar"></i></div></div></div>
+<div class="bar"><select style="flex:1"><option>Live</option><option>Grabado</option></select></div>
+<div class="nums" id="radialNums"></div>
+</div>
+<div class="carts" id="carts"></div>
+</div>
+</div>
+
+<div class="panel" id="panel">
+<b>⚙️ CONFIGURACIÓN</b><br>Nombre del software:
+<input type="text" id="nameInput" value="Guillermo Ordoñez">
+Idioma:<select id="langSel" onchange="setLang(this.value)">
+<option value="es" selected>Español</option><option value="en">English</option></select>
+<button onclick="saveName()">Guardar nombre</button>
+<hr><b>🎙️ GRABADOR</b><br>
+<button id="recBtn" onclick="toggleRec()">● GRABAR</button> <span id="recTime">00:00</span>
+<div id="recResult" style="margin:6px 0"></div>
+<hr><b>🌦️ TIEMPO HABLADO</b><br>
+<button onclick="speakWeather()">▶ Decir el tiempo ahora</button>
+<label><input type="checkbox" id="weatherAuto"> Automático cada hora</label>
+</div>
+
+<script>
+var tracks=[],queue=[],qIndex=0,current=0,fading=false,lastEvent='',selected=-1,selQueue=-1;
+var stackData=new Array(18).fill(null),events={id:null,tanda:null};
+var banks=[];for(var b=0;b<10;b++)banks.push(new Array(12).fill(null));
+var bank=0;
+var decks=[new Audio(),new Audio()],cue=new Audio();
+var puestoNames=[['PUESTO1','00:00:04'],['PUESTO2','00:00:07'],['PUESTO3','00:00:07'],['PUESTO4','00:00:10'],['PUESTO5','00:00:10'],['movil','00:00:16'],['MOVIL','00:01:22'],['movil2 PESTAJE','00:00:00'],['FLASH','00:00:18'],['REEMPLAZO','00:00:32'],['DEPORTES','00:00:32'],['EL TIEMPO','00:01:02']];
+var blocks=[
+ {name:'-1 Block : 00:00:00',min:-1,block:0},
+ {name:'1 Block : 00:00:00',min:0,block:1},
+ {name:'IDENTIFICACIÓN',min:-1,tipo:'id'},
+ {name:'TANDA COMERCIAL',min:-1,tipo:'tanda'},
+ {name:'2 Block : 00:11:19',min:11,block:1},
+ {name:'AVANCE INFORMATIVO',min:-1},
+ {name:'3 Block : 00:17:07',min:17,block:1},
+ {name:'EL TIEMPO',min:-1,tipo:'weather'},
+ {name:'4 Block : 00:20:00',min:20,block:1},
+ {name:'5 Block : 00:25:06',min:25,block:1}];
+var selBlock=-1,copiedBlock=null;
+function $(id){return document.getElementById(id)}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function fmt(s){if(!isFinite(s))return'00:00';s=Math.max(0,Math.floor(s));
+return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function fmtH(s){if(!isFinite(s))return'00:00:00';s=Math.max(0,Math.floor(s));
+return String(Math.floor(s/3600)).padStart(2,'0')+':'+fmt(s%3600)}
+
+var savedName=localStorage.getItem('softName');
+if(savedName){$('softName').textContent=savedName;document.title=savedName;$('nameInput').value=savedName}
+function saveName(){var n=$('nameInput').value.trim();if(!n)return;
+ $('softName').textContent=n;document.title=n;localStorage.setItem('softName',n);alert('Nombre guardado: '+n)}
+function setLang(l){document.querySelectorAll('.menu').forEach(function(m){m.textContent=m.dataset[l]})}
+function togglePanel(){$('panel').style.display=$('panel').style.display==='block'?'none':'block'}
+
+setInterval(function(){
+ var playing=!decks[current].paused||!cue.paused;
+ document.querySelectorAll('.vubar').forEach(function(b){
+  b.style.height=playing?(45+Math.random()*55)+'%':'0%'});
+},130);
+
+setInterval(function(){var n=new Date();
+ $('clock').textContent=n.toLocaleTimeString('es-AR',{hour12:false});
+ $('tueClock').textContent=n.toLocaleTimeString('es-AR',{hour12:false});
+ var dias=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+ $('fecha').innerHTML=dias[n.getDay()]+'<br>'+String(n.getDate()).padStart(2,'0')+'/'+String(n.getMonth()+1).padStart(2,'0')+'/'+String(n.getFullYear()).slice(2);
+ var mins=[0,11,17,20,25,30],next=null;
+ for(var i=0;i<mins.length;i++){var t=new Date(n);t.setMinutes(mins[i],0,0);
+  if(t>n){next=t;break}}
+ if(!next){next=new Date(n);next.setHours(n.getHours()+1,0,0,0)}
+ $('nextCount').textContent=fmtH((next-n)/1000);
+ $('nextName').textContent='Block '+String(next.getMinutes()).padStart(2,'0')+'min';
+ $('cartProg').style.width=(n.getMinutes()/60*100)+'%';
+ var key=n.getHours()+':'+n.getMinutes();
+ if(n.getSeconds()===0&&lastEvent!==key){
+  if(n.getMinutes()===0){lastEvent=key;playEvent('id',true)}
+  if(n.getMinutes()===30){lastEvent=key;playEvent('tanda',true)}}
+ if($('weatherAuto').checked&&n.getMinutes()===0&&n.getSeconds()===5)speakWeather();
+},500);
+
+fetch('https://api.open-meteo.com/v1/forecast?latitude=-30.98&longitude=-64.09&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FCordoba')
+.then(function(r){return r.json()}).then(function(d){
+ $('temp').textContent=Math.round(d.current.temperature_2m)+'°';
+ $('hum').textContent=d.current.relative_humidity_2m+'%';window._clima=d}).catch(function(){});
+
+/* VOZ: H, TH y femenina/masculina */
+var vozFemenina=true;
+function pickVoice(){
+ var vs=speechSynthesis.getVoices().filter(function(v){return v.lang.indexOf('es')===0});
+ var fem=vs.filter(function(v){return /helena|sabina|paulina|monica|lucia|elena/i.test(v.name)})[0];
+ var masc=vs.filter(function(v){return /raul|pablo|jorge|diego|carlos/i.test(v.name)})[0];
+ return vozFemenina?(fem||vs[0]):(masc||vs[1]||vs[0]);
+}
+function speak(texto){
+ decks[current].volume=.15;
+ var u=new SpeechSynthesisUtterance(texto);
+ u.lang='es-AR';u.rate=.95;u.pitch=vozFemenina?1.1:.85;
+ var v=pickVoice();if(v)u.voice=v;
+ u.onend=function(){decks[current].volume=1};
+ speechSynthesis.cancel();speechSynthesis.speak(u);
+}
+function speakTime(){var n=new Date();
+ speak('Son las '+n.getHours()+(n.getMinutes()===0?' en punto':' y '+n.getMinutes()))}
+function speakTempHum(){var d=window._clima;
+ if(!d)return alert('Todavía no tengo los datos. Revisá internet.');
+ speak('Temperatura '+Math.round(d.current.temperature_2m)+' grados. Humedad '+d.current.relative_humidity_2m+' por ciento.')}
+function toggleVoice(){vozFemenina=!vozFemenina;
+ $('voiceBtn').textContent=vozFemenina?'♀ VOZ':'♂ VOZ';
+ speak(vozFemenina?'Voz femenina':'Voz masculina')}
+function speakWeather(){var d=window._clima;
+ if(!d)return alert('Todavía no tengo los datos del tiempo. Revisá internet.');
+ var c=d.current;
+ var est={0:'cielo despejado',1:'mayormente despejado',2:'parcialmente nublado',3:'nublado',45:'con niebla',51:'con llovizna',61:'con lluvia',80:'con chaparrones',95:'con tormenta'};
+ speak('Datos del tiempo en Jesús María. '+(est[c.weather_code]||'')+'. Temperatura actual '+Math.round(c.temperature_2m)+' grados. Humedad '+c.relative_humidity_2m+' por ciento. Viento '+Math.round(c.wind_speed_10m)+' kilómetros por hora. Máxima para hoy '+Math.round(d.daily.temperature_2m_max[0])+', mínima '+Math.round(d.daily.temperature_2m_min[0])+' grados.')}
+
+/* LISTAS LOCALES: buscar y preescuchar */
+function addFiles(fileList){
+ var arr=Array.prototype.slice.call(fileList);if(!arr.length)return;
+ arr.forEach(function(f){
+  var t={name:f.name.replace(/\.[^.]+$/,''),url:URL.createObjectURL(f),dur:'--:--',secs:0,cat:'Music'};
+  tracks.push(t);var a=new Audio(t.url);
+  a.onloadedmetadata=function(){t.secs=a.duration;t.dur=fmt(a.duration);renderLib();renderQueue()}});
+ renderLib();alert('Se cargaron '+arr.length+' temas en Listas Locales.');
+}
+$('files').addEventListener('change',function(e){addFiles(e.target.files);e.target.value=''});
+document.addEventListener('dragover',function(e){e.preventDefault()});
+document.addEventListener('drop',function(e){e.preventDefault();addFiles(e.dataTransfer.files)});
+$('q').addEventListener('input',renderLib);
+function renderLib(){
+ var text=$('q').value.toLowerCase(),cat=$('catSel').value,html='',total=0;
+ if(text==='music')text='';
+ tracks.forEach(function(t,i){total+=t.secs||0;
+  if(t.name.toLowerCase().indexOf(text)>=0&&(cat==='Todos'||cat===t.cat))
+   html+='<div class="row '+(i===selected?'sel':'')+'" onclick="selected='+i+';renderLib()" ondblclick="addToQueue('+i+')">'+
+   esc(t.name.toUpperCase())+'<br>('+t.dur+') '+t.cat+'</div>'});
+ $('library').innerHTML=html||'<div class="aviso">Cargá música abajo o arrastrá los mp3.<br>Clic = elegir · ▶ CUE = preescuchar<br>Doble clic = pasa a Listas Generales</div>';
+ $('libTotal').textContent=fmtH(total)+':000';
+ $('trackNum').textContent=String(selected+1).padStart(3,'0');
+}
+function cuePlay(){if(selected<0)return alert('Tocá un tema primero');
+ cue.src=tracks[selected].url;cue.play()}
+function cueStop(){cue.pause();cue.currentTime=0}
+function cueNext(){if(selected<tracks.length-1){selected++;renderLib();cuePlay()}}
+cue.ontimeupdate=function(){$('cueTimer').textContent=fmtH(cue.duration-cue.currentTime)+':000';
+ $('cueProg').style.width=(cue.duration?cue.currentTime/cue.duration*100:0)+'%'};
+ $('cueProg').parentNode.onclick=function(e){var r=this.getBoundingClientRect();if(cue.duration)cue.currentTime=cue.duration*(e.clientX-r.left)/r.width};
+ $('airProg').parentNode.onclick=function(e){var r=this.getBoundingClientRect(),d=decks[current];if(d.duration)d.currentTime=d.duration*(e.clientX-r.left)/r.width};
+function sendSelected(){if(selected<0)return alert('Tocá un tema primero');addToQueue(sel
