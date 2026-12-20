@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Zara Studio 4 - Radio 5</title>
+<style>
+*{box-sizing:border-box;font-family:Arial;margin:0}body{background:#222;height:100dvh;display:grid;grid-template-rows:62px minmax(0,1fr) 148px;overflow:hidden;font-size:12px}
+.top{background:linear-gradient(#2b5f8f,#123a5c);color:#fff;padding:3px 10px}
+.top small{display:block;color:#cfe6f5}.bar{background:#000;display:flex;gap:14px;align-items:center;padding:2px 8px;margin-top:2px}
+.clock{color:#fff;font-size:22px;font-weight:bold}.yel{color:#ff0}.red{color:#f33;font-weight:bold}
+main{display:grid;grid-template-columns:21% 26.5% 26.5% 26%;gap:2px;padding:2px;min-height:0}
+.panel{background:#dfe7ec;border:1px solid #667;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.head{background:linear-gradient(#c9d9e4,#8fb0c4);font-weight:bold;padding:3px 6px}.head span{float:right}
+.black{background:#000;color:#fff;padding:3px 6px}.black b{font-size:16px}.black .y{color:#ff0;font-size:16px;font-weight:bold}
+.vu{float:right}.vu i{display:block;width:12px;height:26px;background:repeating-linear-gradient(#f00 0 3px,#ff0 3px 6px,#0f0 6px 9px,#333 9px 12px)}
+.list{overflow:auto;flex:1;min-height:0;background:#fff}
+.row{padding:3px 6px;border-bottom:1px solid #ccc;white-space:nowrap;overflow:hidden;cursor:pointer}
+.row em{float:right;font-style:normal}.blk{background:#000;color:#fff;font-weight:bold;padding:3px 6px}
+.yrow{background:#fff8c9}.orow{background:#ffb52e}.rrow{background:#f00;color:#fff}.grow{background:#00b050;color:#fff}
+.wrap{display:grid;grid-template-columns:1fr 34px;flex:1;min-height:0}
+.tools{background:#cfdbe2;text-align:center;padding:3px}.tools button{width:28px;height:28px;margin:2px 0;cursor:pointer}
+.tools .big{background:#ffe600;font-size:16px}
+select{width:100%;padding:2px}.ctl{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:3px;background:#d5e0e7}
+.ctl button{height:24px;border:1px solid #889;background:#eef3f6;font-weight:bold;cursor:pointer}
+#radial{margin:0 2px 2px}.radbody{display:grid;grid-template-columns:255px 1fr;flex:1;min-height:0}
+.boxes{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:2px;padding:2px;background:#b9cbd6}
+.box{background:#fff;border:1px solid #89a;padding:6px;cursor:pointer;overflow:hidden}.box.play,.row.play{outline:3px solid #f90}
+</style></head><body>
+<div class="top"><small>Zara Studio 4 - Professional Radio Automation - www.zaraudio.com.ar</small>
+Broadcast&nbsp; Listados&nbsp; Privados&nbsp; Schedule&nbsp; Tools&nbsp; Playlist
+<div class="bar"><span class="clock" id="clock">15:25:23</span><span>T 22.4° H 65%</span><span class="yel" id="date"></span><span class="red">RDS: Ls</span><span>■ 44min</span><span style="margin-left:auto">▶ ⏻ Listen Now <select style="width:110px"><option>Adgen 5fm</option></select> User</span></div></div>
+<main>
+<section class="panel"><div class="head">Cartelera <span>✕</span></div>
+<div class="black">Tue <span class="y">00:00:00:000</span> Adgen,<br>Next <span class="y">00:00:00:000</span> Sound</div>
+<div class="wrap"><div class="list" id="cart"></div><div class="tools"><button class="big">■</button><button>▶</button><button>⏸</button><button>♪</button><br>Copy<br>Cut<br>List</div></div></section>
+<section class="panel"><div class="head">Listas Locales <span>✕</span></div>
+<div class="black"><span class="vu"><i></i></span>Total <b data-t="loc">00:03:15:318</b><br>Resto <b data-r="loc">00:00:00:000</b> boo 00:00</div>
+<select><option>Music</option></select><select><option>Todos</option></select>
+<div class="wrap"><div class="list" id="loc"></div><div class="tools"><button class="big">▶</button><button>■</button><button>⏸</button><button>⏭</button><button>⏮</button><br>List</div></div>
+<div>Event <span style="float:right">▶ ■ ▶ 001</span></div></section>
+<section class="panel"><div class="head">Listas Generales <span>✕</span></div>
+<div class="black"><span class="vu"><i></i></span>Total <b data-t="gen">00:20:22:271</b><br>Resto <b data-r="gen">00:03:50:8</b></div>
+<div class="wrap"><div class="list" id="gen"></div><div class="tools"><button class="big">▶</button><button>■</button><button>⏸</button><button>⏭</button><button>⏮</button><br>List</div></div></section>
+<section class="panel"><div class="head">Lista Stack Radio <span>✕</span></div>
+<div class="black"><span class="vu"><i></i></span>Total <b data-t="stk">00:00:01:16</b><br>Resto <b data-r="stk">00:00:00:000</b></div>
+<div class="ctl" id="stkctl"></div><div class="list" id="stk"></div></section>
+</main>
+<section class="panel" id="radial"><div class="head">Lista Radial 2 - Radio 5</div>
+<div class="radbody"><div><div class="black"><span class="vu"><i></i></span>Total <b data-t="rad">00:00:01:629</b><br>Resto <b data-r="rad">00:00:00:000</b></div>
+<div class="ctl" id="radctl"></div></div><div class="boxes" id="rad"></div></div></section>
+<input type="file" id="file" accept="audio/*" hidden>
+<script>
+const $=id=>document.getElementById(id),fmt=s=>isNaN(s)?"00:00:00":new Date(s*1000).toISOString().substr(11,8);
+setInterval(()=>{let d=new Date();clock.textContent=d.toLocaleTimeString();date.textContent=d.toLocaleDateString()},500);
+cart.innerHTML=[1,2,3,4].map(b=>`<div class="blk">${b} Block</div>`+["CARRIZO CALESON","COCO CULIA","HERBERT J. PISOS","BILLIE E. TAYLOR"].map(n=>`<div class="row">${n}<em>00:0${b}:42</em></div>`).join("")).join("");
+const P={},data={
+loc:[["BLUE ELTON JOHN-SORRY SEEMS TO BE 5","yrow"],["BLUE & SILVER WONDER-SORRY SEEM7","orow"],["DURAN DURAN-ANNACER 1","yrow"],["PET SHOP BOYS-ALWAYS ON MY MIND 5","yrow"],["PET SHOP BOYS-SENT 4",""],["PET SHOP BOYS-WAITTAND GIRLS 4","yrow"]],
+gen:[["BRYAN ADAMS-OPEN ROAD 4","yrow"],["BLUE ELTON JOHN-SORRY SEEMS TO BE 5","yrow"],["BEEGEY WHITE-WHAT AM I GONNA DO","rrow"],["SPOON 2","grow"],["DAN HARTMAN-SOULFUL JAZZMAN","yrow"],["BLUE SY THEME WONDER-SEEMS TO BE 5","yrow"],["CRISTINA AGUILERA-FEATURING 3","yrow"]],
+stk:["PUESTO1","PUESTO2","PUESTO3","PUESTO4","PUESTO5","movil","MOVIL","movil2PESTAJE","FLASH","REEMILAZO","DEPORTES","EL TIEMPO"].map(n=>[n,""]),
+rad:["LAT 92","LATISO","BARRY WHITE-IF I AINT GOT YOU4","BOX01-1","BOX02-2","BOX03-1","MEGA4-1","LOI 05","RUSS9","RUS 51","RUS28","RUS16"].map(n=>[n,""])};
+function player(id){return P[id]??={a:new Audio(),items:[],cur:null}}
+let pending=null;
+function play(id,it){let p=player(id);if(!it.url){pending={id,it};file.click();return}
+ p.cur?.classList.remove("play");if(p.a.src!==it.url)p.a.src=it.url;p.cur=it.el;it.el.classList.add("play");p.a.play()}
+file.onchange=()=>{let f=file.files[0];if(!f)return;let{id,it}=pending;it.url=URL.createObjectURL(f);it.name=f.name.replace(/\.[^.]+$/,"");
+ let a=new Audio(it.url);a.onloadedmetadata=()=>{it.dur=a.duration;draw(it)};draw(it);file.value=""};
+function draw(it){it.el.innerHTML=it.html()}
+for(let id in data){let p=player(id);data[id].forEach(([name,cls])=>{let it={name,dur:0};
+ let el=document.createElement("div");el.className=(id=="rad"?"box ":"row ")+cls;it.el=el;
+ it.html=()=>id=="rad"?`🗔 ${it.name} [${fmt(it.dur)}]`:id=="stk"?`🗔 ${it.name} [${fmt(it.dur)}]`:`${it.name}<br>(${fmt(it.dur)}) Musica <em>[${fmt(it.dur)}]</em>`;
+ el.innerHTML=it.html();el.onclick=()=>play(id,it);$(id).append(el);p.items.push(it)})}
+function controls(id,box){let p=player(id);
+ box.innerHTML='<button>Live ▾</button>'+[1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join("")+
+ '<button data-a="stop">■</button><button data-a="play">▶</button><button data-a="pause">⏸</button>'+[6,7,8,9,10].map(n=>`<button data-n="${n}">${n}</button>`).join("");
+ box.onclick=e=>{let b=e.target.closest("button");if(!b)return;
+  if(b.dataset.n){let it=p.items[b.dataset.n-1];if(it)play(id,it)}
+  else if(b.dataset.a=="stop"){p.a.pause();p.a.currentTime=0;p.cur?.classList.remove("play")}
+  else if(b.dataset.a=="play")p.a.play();else if(b.dataset.a=="pause")p.a.pause()}}
+controls("stk",stkctl);controls("rad",radctl);
+setInterval(()=>{for(let id in P){let p=P[id],t=document.querySelector(`[data-t="${id}"]`),r=document.querySelector(`[data-r="${id}"]`);
+ if(t&&p.a.duration)t.textContent=fmt(p.a.duration);if(r&&p.a.duration)r.textContent=fmt(p.a.duration-p.a.currentTime)}},300);
+</script></body></html>
