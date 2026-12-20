@@ -441,3 +441,154 @@ $('stackNums').innerHTML=stackNumsHTML();
 $('radialNums').innerHTML=radialNumsHTML();
 renderLib();renderQueue();renderCartelera();renderCarts();
 </script></body></html>
+<script>
+/* ===== PARCHE COMPLETO ===== */
+var genActive=false, stackActive=false, radialActive=false;
+var stackAudio=new Audio(), radialAudio=new Audio();
+var lastStack=-1, lastRadial=-1;
+var st=document.createElement('style');
+st.textContent='.bottom{height:176px}.grid{height:calc(100vh - 278px)}'+
+'.cart{background:linear-gradient(#ffffff,#dbe7f3);border:1px solid #7a97b5;'+
+'font-weight:bold;color:#123a6d;display:flex;flex-direction:column;'+
+'justify-content:space-between}.cart small{font-family:Courier New,monospace}'+
+'.cart.on{background:#dc2626;color:#fff}.puesto.on{background:#dc2626!important;color:#fff}';
+document.head.appendChild(st);
+function ocupado(quien){
+  if(quien!=='gen'&&genActive)return 'Listas Generales';
+  if(quien!=='stack'&&stackActive)return 'Stack Radio';
+  if(quien!=='radial'&&radialActive)return 'Radial 2';
+  return null;
+}
+function avisar(quien){
+  var o=ocupado(quien);
+  if(o){alert('Está sonando '+o+'. Parala vos primero con su Stop.');return true}
+  return false;
+}
+function playNext(){
+  if(avisar('gen'))return;
+  if(!queue.length)return alert('Listas Generales está vacía. Agregá temas primero.');
+  if(qIndex>=queue.length)qIndex=0;
+  var nd=(decks[0].paused&&decks[1].paused)?0:1-current;
+  var old=decks[1-nd],neu=decks[nd],t=queue[qIndex++];
+  neu.src=t.url;neu.volume=0;neu.play();genActive=true;
+  $('nowPlaying').textContent=t.name.toUpperCase();
+  var ms=(+$('fade').value)*1000,start=Date.now();
+  var iv=setInterval(function(){var p=ms?Math.min(1,(Date.now()-start)/ms):1;
+    neu.volume=p;if(!old.paused)old.volume=1-p;
+    if(p>=1){clearInterval(iv);old.pause();old.currentTime=0}},50);
+  current=nd;fading=false;renderQueue();
+}
+function stopAll(){
+  decks.forEach(function(d){d.pause();d.currentTime=0});
+  genActive=false;$('nowPlaying').textContent='Sin tema al aire';
+}
+function pauseDeck(){
+  if(!genActive)return;
+  var d=decks[current];d.paused?d.play():d.pause();
+}
+function clearList(){
+  if(selQueue<0||selQueue>=queue.length)
+    return alert('Tocá primero el tema que querés borrar.');
+  if(!confirm('¿Borrar solo este tema?\n'+queue[selQueue].name))return;
+  var eraElQueSonaba=(selQueue===qIndex-1);
+  queue.splice(selQueue,1);
+  if(selQueue<qIndex)qIndex--;
+  if(eraElQueSonaba)stopAll();
+  selQueue=-1;renderQueue();
+}
+function renderQueue(){
+  var html='',total=0;
+  queue.forEach(function(t,i){total+=t.secs||0;
+    var cls=i===qIndex-1?'playing':(i===qIndex?'next':(i===selQueue?'sel':''));
+    html+='<div class="row '+cls+'" onclick="selQueue='+i+';renderQueue()" '+
+      'ondblclick="qIndex='+i+';playNext()">'+
+      esc(t.name.toUpperCase())+'<small>['+t.dur+']</small><br>Musica'+
+      '<small>Intro:0</small></div>'});
+  $('playlist').innerHTML=html||'<div class="aviso">Lista al aire vacía.</div>';
+  $('genTotal').textContent=fmtH(total)+':000';
+}
+function deleteLocal(){
+  if(selected<0||selected>=tracks.length)
+    return alert('Tocá primero el tema que querés borrar.');
+  if(!confirm('¿Borrar solo este tema?\n'+tracks[selected].name))return;
+  tracks.splice(selected,1);selected=-1;renderLib();
+}
+var btnBorrar=document.createElement('button');
+btnBorrar.textContent='🗑 Borrar uno';
+btnBorrar.onclick=deleteLocal;
+document.querySelector('[onclick="cuePlay()"]').parentNode.appendChild(btnBorrar);
+function guardarDur(f){
+  var a=new Audio(URL.createObjectURL(f));
+  a.onloadedmetadata=function(){f._dur=fmtH(a.duration);renderCarts()};
+}
+function nombre(f){return esc(f.name.replace(/\.[^.]+$/,''))}
+function playStackFile(i){
+  var f=stackData[i];if(!f)return;
+  stackAudio.pause();stackAudio.currentTime=0;
+  stackAudio.src=URL.createObjectURL(f);stackAudio.play();
+  stackActive=true;lastStack=i;renderCarts();
+}
+function stackClick(i){
+  if(avisar('stack'))return;
+  if(i===11&&!stackData[i])return speakWeather();
+  if(!stackData[i])loadAudio(function(f){guardarDur(f);stackData[i]=f;renderCarts()});
+  else playStackFile(i);
+}
+function stopStack(){stackAudio.pause();stackAudio.currentTime=0;stackActive=false;renderCarts()}
+function pauseStack(){if(stackActive)stackAudio.paused?stackAudio.play():stackAudio.pause()}
+function playStack(){if(avisar('stack'))return;
+  if(stackActive)stackAudio.play();else if(lastStack>=0)playStackFile(lastStack)}
+stackAudio.onended=function(){stackActive=false;renderCarts()};
+function playRadialFile(i){
+  var f=banks[bank][i];if(!f)return;
+  radialAudio.pause();radialAudio.currentTime=0;
+  radialAudio.src=URL.createObjectURL(f);radialAudio.play();
+  radialActive=true;lastRadial=i;renderCarts();
+}
+function cartClick(i){
+  if(avisar('radial'))return;
+  if(!banks[bank][i])loadAudio(function(f){guardarDur(f);banks[bank][i]=f;renderCarts()});
+  else playRadialFile(i);
+}
+function stopRadial(){radialAudio.pause();radialAudio.currentTime=0;radialActive=false;renderCarts()}
+function pauseRadial(){if(radialActive)radialAudio.paused?radialAudio.play():radialAudio.pause()}
+function playRadial(){if(avisar('radial'))return;
+  if(radialActive)radialAudio.play();else if(lastRadial>=0)playRadialFile(lastRadial)}
+radialAudio.onended=function(){radialActive=false;renderCarts()};
+radialAudio.ontimeupdate=function(){
+  if(radialAudio.duration)$('assistTimer').textContent=
+    fmtH(radialAudio.duration-radialAudio.currentTime)+':000'};
+function stackNumsHTML(){
+  var h='<button onclick="stopStack()" title="Stop Stack">■</button>'+
+        '<button onclick="playStack()" title="Play Stack">▶</button>'+
+        '<button onclick="pauseStack()" title="Pausa Stack">⏸</button>'+
+        '<button onclick="togglePanel()">🎙</button>';
+  for(var i=1;i<=10;i++)h+='<button onclick="stackClick('+(i-1)+')">'+i+'</button>';
+  return h;
+}
+function radialNumsHTML(){
+  var h='<button onclick="stopRadial()" title="Stop Radial 2">■</button>'+
+        '<button onclick="playRadial()" title="Play Radial 2">▶</button>'+
+        '<button onclick="pauseRadial()" title="Pausa Radial 2">⏸</button>'+
+        '<button onclick="togglePanel()">🎙</button>';
+  for(var i=1;i<=10;i++)h+='<button class="'+(bank===i-1?'act':'')+
+    '" onclick="setBank('+(i-1)+')">'+i+'</button>';
+  return h;
+}
+function renderCarts(){
+  $('puestos').innerHTML=puestoNames.map(function(p,i){
+    var f=stackData[i],on=(stackActive&&lastStack===i)?' on':'';
+    return '<div class="row puesto'+on+'" onclick="stackClick('+i+')">🎵 '+p[0]+
+      (f?'<br>'+nombre(f)+' ['+(f._dur||p[1])+']':' [vacío]')+'</div>'}).join('');
+  var html='';
+  for(var i=0;i<12;i++){var f=banks[bank][i];
+    var on=(radialActive&&lastRadial===i)?' on':'';
+    html+='<button class="cart '+(f?'':'empty')+on+'" onclick="cartClick('+i+')">'+
+      '<span>🎵 '+(f?nombre(f):'VACÍO '+(i+1))+'</span>'+
+      '<small>['+(f?(f._dur||'--:--:--'):'00:00:00')+']</small></button>'}
+  $('carts').innerHTML=html;
+}
+$('stackNums').innerHTML=stackNumsHTML();
+$('radialNums').innerHTML=radialNumsHTML();
+renderCarts();renderQueue();
+</script>
