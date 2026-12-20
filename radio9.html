@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
+<title>Zara Studio - Radio 5</title>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif;margin:0}
+body{background:#9db8c8;height:100vh;display:grid;grid-template-rows:44px 1fr 215px;overflow:hidden}
+.top{background:linear-gradient(#e8f2f8,#b9d2e2);display:flex;align-items:center;gap:18px;padding:0 14px;font-weight:bold;color:#123}
+.top .logo{color:#b00;font-size:24px;font-style:italic}
+main{display:grid;grid-template-columns:21% 26.5% 26.5% 26%;gap:3px;padding:3px}
+.panel{background:#eef3f6;border:1px solid #6b8798;display:flex;flex-direction:column;overflow:hidden}
+.head{background:linear-gradient(#bfe0f2,#7fb6d9);padding:5px 8px;font-weight:bold;font-size:14px}
+.head span{float:right;background:#fff;border:1px solid #789;padding:0 8px}
+.times{background:#000;color:#fff;display:flex;gap:10px;padding:5px 8px;align-items:center}
+.times b{font-size:17px}.times small{display:block;color:#ccc}
+.vu{margin-left:auto;width:55px}.vu i{display:block;height:6px;margin:3px;background:linear-gradient(90deg,#0f0 60%,#ff0 80%,#f00)}
+.list{overflow:auto;flex:1;font-size:13px}
+.row{padding:4px 7px;border-bottom:1px solid #d5dee3;white-space:nowrap;overflow:hidden;cursor:pointer}
+.row:nth-child(even){background:#e3edf3}.row.play{background:#ffe28a}
+.row em{float:right;font-style:normal;color:#345}
+.cart{padding:6px;font-size:13px;line-height:1.55}.cart b{color:#b00}
+.ctl{display:flex;gap:3px;padding:4px;background:#dbe7ee;flex-wrap:wrap}
+.ctl button{min-width:34px;height:28px;border:1px solid #789;background:#f4f8fa;font-weight:bold;cursor:pointer}
+.ctl .live{flex:1;text-align:left}.ctl .stop{color:#c00}
+#radial{margin:0 3px 3px}
+.radbody{display:grid;grid-template-columns:285px 1fr;flex:1}
+.boxes{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1fr 1fr;gap:3px;padding:3px;background:#cfdde6}
+.box{background:#f2f6f8;border:1px solid #8aa3b2;padding:8px;font-size:13px;cursor:pointer;overflow:hidden}
+.box.play{background:#ffe28a}.box b{display:block;margin-top:18px;font-size:14px}
+.ico{font-size:20px}
+</style></head><body>
+<div class="top"><span class="logo">ZaraStudio</span><span id="clock"></span><span>🌡 --°C</span><span id="date"></span><span style="margin-left:auto">RDS ▾ &nbsp; 🔊</span></div>
+<main>
+<section class="panel"><div class="head">Cartelera - Radio 5 <span>✕</span></div>
+<div class="ctl"><button>Tue</button><button>Next</button></div><div class="cart" id="cart"></div></section>
+<section class="panel"><div class="head">Listas Locales - Radio 5 <span>✕</span></div>
+<div class="times"><div><small>Total</small><b data-t="loc">00:00:00</b></div><div><small>Resto</small><b data-r="loc">00:00:00</b></div><div class="vu"><i></i><i></i></div></div>
+<div class="list" id="loc"></div></section>
+<section class="panel"><div class="head">Listas Generales - Radio 5 <span>✕</span></div>
+<div class="times"><div><small>Total</small><b data-t="gen">00:00:00</b></div><div><small>Resto</small><b data-r="gen">00:00:00</b></div><div class="vu"><i></i><i></i></div></div>
+<div class="list" id="gen"></div></section>
+<section class="panel"><div class="head">Lista Stack Radio - Radio 5 <span>✕</span></div>
+<div class="times"><div><small>Total</small><b data-t="stk">00:00:00</b></div><div><small>Resto</small><b data-r="stk">00:00:00</b></div><div class="vu"><i></i><i></i></div></div>
+<div class="ctl" id="stkctl"></div><div class="list" id="stk"></div></section>
+</main>
+<section class="panel" id="radial"><div class="head">Lista Radial 2 - Radio 5 <span>✕</span></div>
+<div class="radbody"><div>
+<div class="times"><div><small>Total</small><b data-t="rad">00:00:00</b></div><div><small>Resto</small><b data-r="rad">00:00:00</b></div><div class="vu"><i></i><i></i></div></div>
+<div class="ctl" id="radctl"></div></div>
+<div class="boxes" id="rad"></div></div></section>
+<input type="file" id="file" accept="audio/*" hidden>
+<script>
+const $=id=>document.getElementById(id),fmt=s=>isNaN(s)?"00:00:00":new Date(s*1000).toISOString().substr(11,8);
+setInterval(()=>{let d=new Date();clock.textContent=d.toLocaleTimeString();date.textContent=d.toLocaleDateString()},500);
+cart.innerHTML=["00:00","01:00","02:00","03:00","04:00","05:00","06:00","07:00","08:00","09:00","10:00","11:00"].map(h=>`<b>${h}</b> Bloque Musical<br>`).join("");
+const players={};
+function player(id){return players[id]??={a:new Audio(),cur:null,items:[]}}
+function play(id,it,el){let p=player(id);if(!it.url)return load(it,el,id);
+ if(p.cur&&p.cur!==el)p.cur.classList.remove("play");
+ if(p.a.src!==it.url)p.a.src=it.url;p.cur=el;el.classList.add("play");p.a.play()}
+let pending=null;
+function load(it,el,id){pending={it,el,id};file.click()}
+file.onchange=()=>{let f=file.files[0];if(!f||!pending)return;let{it,el,id}=pending;
+ it.url=URL.createObjectURL(f);it.name=f.name.replace(/\.[^.]+$/,"");
+ let a=new Audio(it.url);a.onloadedmetadata=()=>{it.dur=a.duration;draw(id)};draw(id);file.value=""};
+function draw(id){let p=player(id);p.items.forEach(it=>{it.el.innerHTML=it.html()})}
+function controls(id,box){let p=player(id);box.innerHTML='<button class="live">Live ▾</button>'+
+ [1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join("")+
+ '<button class="stop">■</button><button data-a="play">▶</button><button data-a="pause">⏸</button>'+
+ [6,7,8,9,10].map(n=>`<button data-n="${n}">${n}</button>`).join("");
+ box.onclick=e=>{let b=e.target.closest("button");if(!b)return;
+  if(b.dataset.n){let it=p.items[b.dataset.n-1];if(it)play(id,it,it.el)}
+  else if(b.classList.contains("stop")){p.a.pause();p.a.currentTime=0;p.cur?.classList.remove("play")}
+  else if(b.dataset.a=="play")p.a.play();else if(b.dataset.a=="pause")p.a.pause()}}
+function makeList(id,n,label){let p=player(id);
+ for(let i=1;i<=n;i++){let it={name:label+i,dur:0};let el=document.createElement("div");el.className="row";
+  it.el=el;it.html=()=>`♪ ${it.name} <em>[${fmt(it.dur)}]</em>`;el.innerHTML=it.html();
+  el.onclick=()=>play(id,it,el);$(id).append(el);p.items.push(it)}}
+makeList("loc",30,"Tema Local ");makeList("gen",30,"Tema General ");makeList("stk",20,"PUESTO");
+player("stk").items.forEach((it,i)=>{it.name="PUESTO"+(i+1);it.el.innerHTML=it.html()});
+(function(){let p=player("rad");for(let i=1;i<=12;i++){let it={name:"VACÍO "+i,dur:0};
+ let el=document.createElement("div");el.className="box";it.el=el;
+ it.html=()=>`<span class="ico">♪</span><b>${it.name}</b>[${fmt(it.dur)}]`;
+ el.innerHTML=it.html();el.onclick=()=>play("rad",it,el);rad.append(el);p.items.push(it)}})();
+controls("stk",stkctl);controls("rad",radctl);
+setInterval(()=>{for(let id in players){let p=players[id];
+ document.querySelector(`[data-t="${id}"]`)&&(document.querySelector(`[data-t="${id}"]`).textContent=fmt(p.a.duration||0));
+ document.querySelector(`[data-r="${id}"]`)&&(document.querySelector(`[data-r="${id}"]`).textContent=fmt((p.a.duration||0)-p.a.currentTime))}},300);
+</script></body></html>
