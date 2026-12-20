@@ -294,6 +294,8 @@ function cueStop(){cue.pause();cue.currentTime=0}
 function cueNext(){if(selected<tracks.length-1){selected++;renderLib();cuePlay()}}
 cue.ontimeupdate=function(){$('cueTimer').textContent=fmtH(cue.duration-cue.currentTime)+':000';
  $('cueProg').style.width=(cue.duration?cue.currentTime/cue.duration*100:0)+'%'};
+ $('cueProg').parentNode.onclick=function(e){var r=this.getBoundingClientRect();if(cue.duration)cue.currentTime=cue.duration*(e.clientX-r.left)/r.width};
+ $('airProg').parentNode.onclick=function(e){var r=this.getBoundingClientRect(),d=decks[current];if(d.duration)d.currentTime=d.duration*(e.clientX-r.left)/r.width};
 function sendSelected(){if(selected<0)return alert('Tocá un tema primero');addToQueue(selected)}
 function addToQueue(i){queue.push(tracks[i]);renderQueue()}
 function addAll(){if(!tracks.length)return alert('Primero cargá música');
@@ -320,7 +322,7 @@ function playNext(){
  if(!queue.length)return alert('Listas Generales está vacía. Agregá temas primero.');
  if(qIndex>=queue.length)qIndex=0;
  var nd=(decks[0].paused&&decks[1].paused)?0:1-current;
- var old=decks[current],neu=decks[nd],t=queue[qIndex++];
+ var old=decks[1-nd],neu=decks[nd],t=queue[qIndex++];
  neu.src=t.url;neu.volume=0;neu.play();
  $('nowPlaying').textContent=t.name.toUpperCase();
  var ms=(+$('fade').value)*1000,start=Date.now();
