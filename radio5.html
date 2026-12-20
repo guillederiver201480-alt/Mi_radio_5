@@ -167,4 +167,19 @@ r.innerHTML='<button style="'+b+'" onclick="playNext()">▶</button>'+
 c.appendChild(r);
 });
 </script>
+</script>
+<script>
+document.documentElement.style.overflow='auto';
+document.body.style.overflow='auto';
+document.body.style.height='auto';
+[...document.querySelectorAll('div')].forEach(function(e){
+var fondo=getComputedStyle(e).backgroundColor;
+if(fondo==='rgb(0, 0, 0)'&&e.offsetHeight>120){
+e.style.height='75px';e.style.minHeight='75px';
+}
+if(!e.children.length&&e.textContent.trim()==='Lista Radial 2'){
+var p=e;
+for(var i=0;i<4&&p;i++){p.style.height='auto';p.style.minHeight='0';p.style.overflow='visible';p=p.parentElement;}
+}
+});
 </script></body></html>
