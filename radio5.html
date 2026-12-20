@@ -428,7 +428,15 @@ function toggleRec(){
  }).catch(function(){alert('No pude usar el micrófono. Dale permiso.')});
 }
 function addRec(url){tracks.push({name:'GRABACIÓN '+new Date().toLocaleTimeString(),url:url,dur:'--:--',secs:0,cat:'Locuciones'});renderLib()}
-
+var _auds=[];
+fire=function(file){var a=new Audio(URL.createObjectURL(file));_auds.push(a);decks[current].volume=.25;a.play();a.onended=function(){decks[current].volume=1}};
+var _stopAll=stopAll;
+stopAll=function(){_stopAll();_auds.forEach(function(a){a.pause();a.currentTime=0});_auds=[];decks[current].volume=1;try{cue.pause()}catch(e){}};
+var _renderCarts=renderCarts;
+renderCarts=function(){_renderCarts();var ps=$('puestos').children;for(var i=0;i<ps.length;i++){if(stackData[i])ps[i].innerHTML='♪ '+esc(stackData[i].name.replace(/\.[^.]+$/,''))}};
+autoFade=0;
+var _pb=document.querySelector('.progress');
+if(_pb){_pb.style.height='28px';var _sk=document.createElement('div');_sk.innerHTML='<button onclick="decks[current].currentTime=Math.max(0,decks[current].currentTime-10)">⏪ -10</button> <button onclick="decks[current].currentTime+=10">+10 ⏩</button>';_pb.parentNode.insertBefore(_sk,_pb.nextSibling)}
 $('stackNums').innerHTML=stackNumsHTML();
 $('radialNums').innerHTML=radialNumsHTML();
 renderLib();renderQueue();renderCartelera();renderCarts();
